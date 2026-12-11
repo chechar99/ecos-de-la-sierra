@@ -4,6 +4,7 @@ import { height, terrainPassable } from './world-land';
 import { scenery } from './world-scenery';
 import { flora } from './world-flora';
 import { wildlife } from './world-wildlife';
+import { dressSurfaces } from './surfaces';
 
 export { SPAWN, SITES } from './world-land';
 
@@ -19,6 +20,7 @@ export function createWorld(scene: THREE.Scene): {
   flora(atelier);
   const life = wildlife(atelier);
   atelier.finish();
+  dressSurfaces(landscape);
   life(0);
   scene.add(landscape);
   return {

@@ -1,14 +1,19 @@
 import * as T from 'three';
 
-// All sky details are locked to world directions. No textures, post-processing
-// passes or sun-facing billboards are necessary when the camera orbits.
+// The painted panorama and moon stay fixed in world space while Toki turns.
+// A procedural sky is visible immediately, even if the panorama cannot load.
 export function makeAtmosphere(scene: T.Scene) {
+  const ready = {value: 0};
+  const panorama = new T.TextureLoader().load(`${import.meta.env.BASE_URL}art/cielo-serrano.webp`, () => {ready.value=1;});
+  panorama.colorSpace = T.SRGBColorSpace;
+  panorama.wrapS = T.RepeatWrapping;
   const skyMat = new T.ShaderMaterial({
     side: T.BackSide, depthTest: false, depthWrite: false, toneMapped: false,
     uniforms: {
       zenith: { value: new T.Color('#283553') }, high: { value: new T.Color('#426b80') },
       mist: { value: new T.Color('#a6b0bd') }, west: { value: new T.Color('#e3ab94') },
       moonlight: { value: new T.Color('#f5eace') },
+      panorama: {value: panorama}, painted: ready,
     },
     vertexShader: `
       varying vec3 vDir;
@@ -20,6 +25,8 @@ export function makeAtmosphere(scene: T.Scene) {
     fragmentShader: `
       varying vec3 vDir;
       uniform vec3 zenith, high, mist, west, moonlight;
+      uniform sampler2D panorama;
+      uniform float painted;
       float hash(vec2 p) { return fract(sin(dot(p,vec2(23.21,78.91)))*4375.8); }
       float noise(vec2 p) {
         vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
@@ -44,10 +51,14 @@ export function makeAtmosphere(scene: T.Scene) {
         float angle=atan(d.x+.72,d.y+.085);
         float shafts=pow(max(0.,cos(angle*31.+.9*cos(angle*8.))),9.);
         col+=vec3(.043,.027,.014)*shafts*sunset*exp(-3.8*h);
-        float md=length(d-normalize(vec3(.29,.255,-1.)));
-        float halo=exp(-19.*md)*.105+exp(-64.*md)*.16;
+        vec2 uv=vec2(.5+atan(d.x,-d.z)*.15915494,.5+asin(clamp(d.y,-1.,1.))*.31830989);
+        col=mix(col,texture2D(panorama,uv).rgb,painted*.92);
+        vec3 moonDir=normalize(vec3(.29,.29,-1.));
+        float md=length(d-moonDir);
+        float halo=exp(-16.*md)*.1+exp(-58.*md)*.16;
         col+=moonlight*halo;
-        col=mix(col,moonlight,.93*(1.-smoothstep(.0145,.016,md)));
+        float maria=.8+.14*noise((d.xy-moonDir.xy)*123.)+.06*noise(d.xy*441.);
+        col=mix(col,moonlight*maria,.97*(1.-smoothstep(.026,.028,md)));
         gl_FragColor=vec4(col,1.);
         #include <colorspace_fragment>
       }`,
