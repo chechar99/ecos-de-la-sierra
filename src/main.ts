@@ -115,7 +115,7 @@ async function start(fresh=false){
   if(game){game.dispose();game=null}
   if(dialog.open)dialog.close();modal='';fromPause=false;loading=true;$('#loading').hidden=false
   void sound.wake()
-  let session:Save=fresh||!save?{progress:0}:{...save}
+  const session:Save=fresh||!save?{progress:0}:{...save}
   const world=$('#world');world.hidden=false;world.tabIndex=-1
   try{
     const {createGame}=await import('./game')
@@ -139,7 +139,7 @@ async function start(fresh=false){
     $('#shell').classList.add('playing');$('#title-screen').hidden=true;$('#hud').hidden=false;world.focus()
     notify(session.progress<3?'Seguí la señal dorada. Ladrá junto a ella para despertar el eco.':'Los tres ecos están despiertos. El valle es tuyo para explorar.')
   }catch(err){
-    console.error('No se pudo iniciar el mundo 3D',err);playing=false;world.replaceChildren();world.hidden=true;setModal('error')
+    console.error('No se pudo iniciar el mundo 3D',err);home();setModal('error')
   }finally{loading=false;$('#loading').hidden=true}
 }
 function award(i:number){
@@ -158,14 +158,15 @@ function playMelody(){
   sequence=[];puzzlePlaying=true;puzzleMessage='Observá qué piedra se ilumina…';renderModal()
   melody.forEach((v,i)=>{window.setTimeout(()=>{
     if(modal!=='puzzle'||generation!==puzzleGeneration)return
-    const r=$(`[data-action=rune-${v}]`);r.classList.add('lit');sound.echo(v)
+    const r=$(`[data-action=rune-${v}]`);r.classList.add('lit');sound.rune(v)
+    $('.puzzle-status').textContent=`La cueva llama: ${sectionNames[v]}.`
     window.setTimeout(()=>r.classList.remove('lit'),650)
   },420+i*950)})
   window.setTimeout(()=>{if(modal==='puzzle'&&generation===puzzleGeneration){puzzlePlaying=false;puzzleMessage='Tu turno: tocá las tres piedras en orden.';renderModal()}},3300)
 }
 function rune(v:number){
   if(modal!=='puzzle'||puzzlePlaying)return
-  sound.echo(v)
+  sound.rune(v)
   if(v!==melody[sequence.length]){sequence=[];puzzleMessage='El eco se deshizo. Probá otra vez o repetí el llamado.'}
   else{sequence.push(v);puzzleMessage=`${sequence.length} de 3 notas en armonía.`}
   if(sequence.length===3)award(2);else renderModal()

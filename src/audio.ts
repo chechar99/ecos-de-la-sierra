@@ -49,6 +49,7 @@ export class Soundscape {
     osc.onended=()=>{osc.disconnect();amp.disconnect()}
   }
   echo(i:number) { [0,5,7,12].forEach((v,n)=>this.tone(261.6*2**((i*2+v)/12),1.9,.13,n*.16)) }
+  rune(i:number) {const f=[293.66,392,493.88][i];if(f){this.tone(f,.86,.21);this.tone(f*2,.41,.035)}}
   bark(){
     if(!this.ctx || !this.master || !this.enabled) return
     const ctx=this.ctx,t=ctx.currentTime,osc=ctx.createOscillator(),f=ctx.createBiquadFilter(),amp=ctx.createGain()
